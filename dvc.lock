@@ -10,20 +10,20 @@ stages:
     params:
       params.yaml:
         data.n_features: 10
-        data.n_samples: 600
+        data.n_samples: 80
         data.random_state: 42
     outs:
     - path: data/raw/dataset.csv
       hash: md5
-      md5: 2e10efb2dfbb4090784e3e030fee6566
-      size: 117535
+      md5: 44b0d990a7f2a34b30a29d879508a648
+      size: 15771
   process:
     cmd: python src/process_data.py
     deps:
     - path: data/raw/dataset.csv
       hash: md5
-      md5: 2e10efb2dfbb4090784e3e030fee6566
-      size: 117535
+      md5: 44b0d990a7f2a34b30a29d879508a648
+      size: 15771
     - path: src/process_data.py
       hash: md5
       md5: 76859ba6ae3ce63892e676e6f5c3fe15
@@ -34,23 +34,23 @@ stages:
     outs:
     - path: data/processed/test.csv
       hash: md5
-      md5: b755d24579194e3fab1e6187b6aa3a88
-      size: 23102
+      md5: 3432cbecf718913a441a004523641dae
+      size: 3182
     - path: data/processed/train.csv
       hash: md5
-      md5: d171c3d1967cf0775eb37940754cf1c3
-      size: 92149
+      md5: d20a715078b342ef800978664b77a44d
+      size: 12382
   evaluate:
     cmd: python src/evaluate.py
     deps:
     - path: data/processed/test.csv
       hash: md5
-      md5: b755d24579194e3fab1e6187b6aa3a88
-      size: 23102
+      md5: 3432cbecf718913a441a004523641dae
+      size: 3182
     - path: data/processed/train.csv
       hash: md5
-      md5: d171c3d1967cf0775eb37940754cf1c3
-      size: 92149
+      md5: d20a715078b342ef800978664b77a44d
+      size: 12382
     - path: src/evaluate.py
       hash: md5
       md5: 04f69f1c27b43d0f4b431b909a27d066
@@ -65,13 +65,13 @@ stages:
     outs:
     - path: reports/data_metrics.json
       hash: md5
-      md5: 5b5b490975bcab9936bb374483f5db51
-      size: 170
+      md5: fbecdf34a9885a2786f87a73bd3f404d
+      size: 166
     - path: reports/feature_importance.csv
       hash: md5
-      md5: 343ab0f031c6aa1c4c06d6081038e790
-      size: 334
+      md5: b1e98427d59ffadbd0b7c3ff4f2d3460
+      size: 329
     - path: reports/metrics.json
       hash: md5
-      md5: f5b58e51bc490b91273ef78caee07bd8
-      size: 101
+      md5: 3131895c140732f6d3659e51914e3d37
+      size: 79
