@@ -1,0 +1,22 @@
+# Data directories - tracked by DVC, not git
+/data/
+/reports/feature_importance.csv
+
+# DVC internals
+.dvc/tmp/
+.dvc/cache/
+
+# Credentials - never commit
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Dagster temp files
+tmp*/

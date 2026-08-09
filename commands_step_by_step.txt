@@ -1,0 +1,331 @@
+╔══════════════════════════════════════════════════════════════╗
+║   DVC + DagsHub — Step-by-Step Commands (Clean & Simple)      ║
+╚══════════════════════════════════════════════════════════════╝
+
+Replace <USER> with your DagsHub username
+Replace <TOKEN> with your DagsHub token
+Replace <REPO> with your repo name
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 0: ACTIVATE CONDA ENV
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  conda activate mlops_v1
+
+  # Verify dvc is available
+  dvc --version
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 1: CREATE NEW DAGSHUB REPO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  # CMD (Windows Command Prompt):
+  curl -X POST "https://dagshub.com/api/v1/user/repos" -H "Authorization: Bearer <TOKEN>" -H "Content-Type: application/json" -d "{\"name\":\"<REPO>\",\"private\":false,\"auto_init\":true}"
+
+  # Your repo: https://dagshub.com/<USER>/<REPO>
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 2: INIT GIT + DVC + REMOTE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  git init
+  git branch -M main
+  git remote add origin https://dagshub.com/<USER>/<REPO>.git
+
+  dvc init
+
+  dvc remote add -d dagshub https://dagshub.com/<USER>/<REPO>.dvc
+  dvc remote modify dagshub --local auth basic
+  dvc remote modify dagshub --local user <USER>
+  dvc remote modify dagshub --local password <TOKEN>
+
+  # Verify
+  git remote -v
+  dvc remote list
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 3: PUSH VERSION 1
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  # 3a. Run pipeline
+  dvc repro
+
+  # 3b. Push data to DagsHub storage
+  dvc push
+
+  # 3c. Commit + tag + push
+  git add -A
+  git reset .env
+  git commit -m "v1: initial pipeline - 1000 samples"
+  git tag v1
+  git push -u origin main
+  git push origin v1
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 4: PUSH VERSION 2 (change params.yaml)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  # 4a. Edit params.yaml (e.g., change n_samples to 500)
+  #     Open params.yaml and change the value
+
+  # 4b. Re-run pipeline
+  dvc repro
+
+  # 4c. Push data
+  dvc push
+
+  # 4d. Commit + tag + push
+  git add -A
+  git reset .env
+  git commit -m "v2: n_samples=500"
+  git tag v2
+  git push origin main
+  git push origin v2
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 5: ROLLBACK TO V1 (main points to v1)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  git reset --hard v1
+  dvc checkout
+  git push origin main --force
+
+  # main now shows v1 data
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 6: PUSH VERSION 3 (after rollback to v1)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  # 6a. Edit params.yaml (e.g., change n_samples to 200)
+
+  # 6b. Run pipeline
+  dvc repro -f
+
+  # 6c. Push data
+  dvc push
+
+  # 6d. Commit + tag + push
+  git add -A
+  git reset .env
+  git commit -m "v3: n_samples=200"
+  git tag v3
+  git push origin main
+  git push origin v3
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 7: PUSH VERSION 4 (tune model)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  # 7a. Edit params.yaml (e.g., n_estimators=300, max_depth=20)
+
+  # 7b. Run pipeline
+  dvc repro
+
+  # 7c. Push data
+  dvc push
+
+  # 7d. Commit + tag + push
+  git add -A
+  git reset .env
+  git commit -m "v4: tune model - n_estimators=300"
+  git tag v4
+  git push origin main
+  git push origin v4
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+STEP 8: ROLLBACK TO V3 (main points to v3)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  git reset --hard v3
+  dvc checkout
+  git push origin main --force
+
+  # main now shows v3 data
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHECK: WHICH VERSION IS LIVE (one terminal)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  # Show current commit + tags on main
+  git log --oneline --decorate -5
+
+  # Show which tag is on current HEAD
+  git tag --points-at HEAD
+
+  # Show all available versions
+  git tag
+
+  # Show data hash in dvc.lock (changes per version)
+  findstr /C:"dataset.csv" dvc.lock
+
+  # Check DVC sync status with remote
+  dvc status -c
+
+  # Show current params
+  type params.yaml
+
+  # Show current metrics
+  type reports\metrics.json
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+METHOD 1: MANUAL (run commands yourself)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  conda activate mlops_v1
+  dvc repro
+  dvc push
+  git add -A
+  git reset .env
+  git commit -m "vN: description"
+  git tag vN
+  git push origin main
+  git push origin vN
+
+  # You decide when to run, what message to write, what version number
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+METHOD 2: DAGSTER CLI (one command, auto everything)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  conda activate mlops_v1
+
+  # One command runs: dvc repro → dvc push → git commit + auto tag → git push
+  dagster job execute -f orchestration/pipeline.py -j dvc_pipeline_job
+
+  # That's it. Dagster automatically:
+  #   - runs dvc repro
+  #   - runs dvc push
+  #   - reads metrics.json
+  #   - auto-detects next version (v5, v6, v7...)
+  #   - git commit + tag + push to DagsHub
+  #   - checks accuracy >= 0.80
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+METHOD 3: DAGSTER UI (browser dashboard)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  conda activate mlops_v1
+
+  # Start Dagster web server (keep terminal open)
+  dagster dev -f orchestration/pipeline.py
+
+  # Open browser: http://localhost:3000
+  # Click "Materialize All" to run the pipeline
+  # Watch each step: dvc_pipeline_run → dvc_push_data → git_version_push
+  # To stop: Ctrl+C in terminal
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+METHOD 4: DAGSTER SCHEDULE (auto every 10 minutes)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  conda activate mlops_v1
+  dagster dev -f orchestration/pipeline.py
+
+  # In browser at http://localhost:3000:
+  #   1. Go to Schedules tab
+  #   2. Find "every_10_minutes"
+  #   3. Toggle it ON
+  #   4. Now every 10 minutes Dagster runs the pipeline automatically
+  #      and pushes a new version to DagsHub
+
+  # To stop: toggle schedule OFF or Ctrl+C in terminal
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+METHOD 5: DAGSTER SENSOR (auto on params.yaml change)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  conda activate mlops_v1
+  dagster dev -f orchestration/pipeline.py
+
+  # In browser at http://localhost:3000:
+  #   1. Go to Deployment → pipeline.py → Sensors tab
+  #   2. Find "params_change_sensor"
+  #   3. Toggle it ON (check the Running checkbox)
+  #   4. Now whenever you edit params.yaml (change n_samples, n_estimators, etc.)
+  #      Dagster detects the change within 30 seconds
+  #      runs the pipeline automatically
+  #      and pushes a new version (v7, v8, v9...) to DagsHub
+
+  # To trigger: just edit params.yaml and save
+  # To stop: toggle sensor OFF or Ctrl+C in terminal
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ROLLBACK (works for all methods — human judgment)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  # Check available versions
+  git tag
+
+  # Rollback main to v3 (for example)
+  git reset --hard v3
+  dvc checkout
+  git push origin main --force
+
+  # main now shows v3 data on DagsHub
+  # All other tags (v1, v2, v4, v5, v6...) still exist
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  # View data at current version (main):
+  https://dagshub.com/<USER>/<REPO>/src/main/data/raw/dataset.csv
+
+  # View data at specific version (e.g., v2):
+  https://dagshub.com/<USER>/<REPO>/src/v2/data/raw/dataset.csv
+
+  # Diff between two versions:
+  https://dagshub.com/<USER>/<REPO>/diff/v1?compare=v2
+
+  # Switch versions on UI:
+  #   Files tab → click branch/tag dropdown (top-left) → Tags → select v1/v2/v3/v4
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CLEAN EVERYTHING (start over)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  # Delete all git + dvc + data
+  rmdir /s /q .git
+  rmdir /s /q .dvc
+  rmdir /s /q data
+  rmdir /s /q reports
+  del dvc.lock
+
+  # Then go back to STEP 2
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+QUICK CHEAT SHEET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  conda activate mlops_v1              # activate env
+  dvc repro                            # run pipeline
+  dvc push                             # push data to DagsHub
+  git add -A
+  git reset .env                     # stage all (except secrets)
+  git commit -m "vN: description"      # commit
+  git tag vN                           # tag version
+  git push origin main                 # push code
+  git push origin vN                   # push tag
+
+  git reset --hard vN                  # rollback main to vN
+  dvc checkout                         # restore data to match
+  git push origin main --force         # force push rollback
+
+  git log --oneline --decorate         # see versions
+  git tag                              # list all versions
+  git tag --points-at HEAD             # current version tag
