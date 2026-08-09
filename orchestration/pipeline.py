@@ -143,7 +143,7 @@ dvc_pipeline_job = define_asset_job(
 
 ten_minute_schedule = ScheduleDefinition(
     job=dvc_pipeline_job,
-    cron_schedule="*/10 * * * *",
+    cron_schedule="*/2 * * * *",
     name="every_10_minutes",
     execution_timezone="Asia/Kolkata",
 )
