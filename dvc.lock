@@ -10,20 +10,20 @@ stages:
     params:
       params.yaml:
         data.n_features: 10
-        data.n_samples: 80
+        data.n_samples: 800
         data.random_state: 42
     outs:
     - path: data/raw/dataset.csv
       hash: md5
-      md5: 44b0d990a7f2a34b30a29d879508a648
-      size: 15771
+      md5: acfd931ee9c986f7168ad8b1f59a0075
+      size: 156717
   process:
     cmd: python src/process_data.py
     deps:
     - path: data/raw/dataset.csv
       hash: md5
-      md5: 44b0d990a7f2a34b30a29d879508a648
-      size: 15771
+      md5: acfd931ee9c986f7168ad8b1f59a0075
+      size: 156717
     - path: src/process_data.py
       hash: md5
       md5: 76859ba6ae3ce63892e676e6f5c3fe15
@@ -34,23 +34,23 @@ stages:
     outs:
     - path: data/processed/test.csv
       hash: md5
-      md5: 3432cbecf718913a441a004523641dae
-      size: 3182
+      md5: 5d50968eb6060cca45a4fcfb5dfb4f11
+      size: 30792
     - path: data/processed/train.csv
       hash: md5
-      md5: d20a715078b342ef800978664b77a44d
-      size: 12382
+      md5: 4e2f68560ce0dd1b281148ceb780cd29
+      size: 122810
   evaluate:
     cmd: python src/evaluate.py
     deps:
     - path: data/processed/test.csv
       hash: md5
-      md5: 3432cbecf718913a441a004523641dae
-      size: 3182
+      md5: 5d50968eb6060cca45a4fcfb5dfb4f11
+      size: 30792
     - path: data/processed/train.csv
       hash: md5
-      md5: d20a715078b342ef800978664b77a44d
-      size: 12382
+      md5: 4e2f68560ce0dd1b281148ceb780cd29
+      size: 122810
     - path: src/evaluate.py
       hash: md5
       md5: 04f69f1c27b43d0f4b431b909a27d066
@@ -65,13 +65,13 @@ stages:
     outs:
     - path: reports/data_metrics.json
       hash: md5
-      md5: fbecdf34a9885a2786f87a73bd3f404d
-      size: 166
+      md5: 739cdf214746577b57c389ab9198171b
+      size: 169
     - path: reports/feature_importance.csv
       hash: md5
-      md5: b1e98427d59ffadbd0b7c3ff4f2d3460
-      size: 329
+      md5: 0feb1cb9253b94f7b96d5e17846cd8fb
+      size: 330
     - path: reports/metrics.json
       hash: md5
-      md5: 3131895c140732f6d3659e51914e3d37
-      size: 79
+      md5: ba7acdee7f7a42df7fab42c199d953c4
+      size: 89
