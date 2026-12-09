@@ -12,7 +12,7 @@ Migrated from DagsHub to **GitHub + lakeFS**, using **DVC** for data versioning,
 
 This repository is organized into two branches for incremental learning:
 
-### Branch `v1` — DVC + lakeFS (No Dagster, No MLflow)
+### Branch `branch-v1` — DVC + lakeFS (No Dagster, No MLflow)
 
 **Scope:** Data versioning and browsing only.
 
@@ -32,7 +32,7 @@ This repository is organized into two branches for incremental learning:
 - How to browse historical dataset versions in the lakeFS web UI
 - How to rollback to any version using Git + DVC
 
-### Branch `v2` — Full Stack (DVC + lakeFS + Dagster + MLflow)
+### Branch `branch-v2` — Full Stack (DVC + lakeFS + Dagster + MLflow)
 
 **Scope:** Everything from v1 plus automation and experiment tracking.
 
@@ -60,10 +60,10 @@ This repository is organized into two branches for incremental learning:
 
 ```bash
 # For v1 (no Dagster):
-git checkout v1
+git checkout branch-v1
 
 # For v2 (full stack with Dagster + MLflow):
-git checkout v2
+git checkout branch-v2
 ```
 
 ### Check which branch you're on
@@ -235,7 +235,7 @@ Same as v1, plus:
 ### Step 1: Switch to v2 Branch
 
 ```bash
-git checkout v2
+git checkout branch-v2
 ```
 
 ### Step 2: Install Dependencies
