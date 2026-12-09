@@ -224,14 +224,35 @@ def create_temp_worktree(git_revision: str, tag: str) -> str:
     a temporary branch pointing at the tag's commit, so the tag's
     commit becomes the HEAD of that worktree.
 
+    We also copy the current .dvc/config and .dvc/config.local into
+    the worktree and commit the config change, because historical
+    commits only have the DagsHub remote in their .dvc/config.
+
     Returns the path to the temporary worktree.
     """
+    import shutil
+
     sha = resolve_git_sha(git_revision)
     temp_branch = f"_lakefs_sync_{tag}_{sha[:8]}"
     worktree_dir = tempfile.mkdtemp(prefix=f"lakefs_sync_{tag}_")
 
     # Create a temporary branch at the commit and a worktree for it
     _git(["worktree", "add", "-B", temp_branch, worktree_dir, sha], check=True)
+
+    # Copy current .dvc/config and .dvc/config.local into the worktree.
+    # Historical commits only have the DagsHub remote — we need MinIO.
+    dvc_dir = Path(worktree_dir) / ".dvc"
+    for fname in ["config", "config.local"]:
+        src = _PROJECT_ROOT / ".dvc" / fname
+        dst = dvc_dir / fname
+        if src.exists():
+            shutil.copy2(str(src), str(dst))
+
+    # Commit the config change so the importer sees it when it
+    # does repo.switch(branch) and reads .dvc/config from git.
+    _git(["add", ".dvc/config"], cwd=worktree_dir, check=False)
+    _git(["commit", "-m", "fix dvc config for lakefs import"], cwd=worktree_dir, check=False)
+
     return worktree_dir
 
 

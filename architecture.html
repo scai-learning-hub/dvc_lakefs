@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MLOps Architecture — DVC + lakeFS + Dagster + MLflow</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #0d1117;
+    color: #c9d1d9;
+    padding: 30px;
+    min-height: 100vh;
+  }
+  h1 {
+    text-align: center;
+    font-size: 24px;
+    color: #58a6ff;
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #8b949e;
+    font-size: 14px;
+    margin-bottom: 30px;
+  }
+  .diagram {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .layer {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  .layer-label {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    text-align: center;
+    font-size: 12px;
+    font-weight: bold;
+    color: #8b949e;
+    padding: 10px 4px;
+    border-left: 3px solid #30363d;
+    margin-right: -12px;
+  }
+  .box {
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    min-width: 160px;
+    flex: 1;
+    max-width: 240px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    transition: transform 0.2s;
+  }
+  .box:hover { transform: translateY(-3px); }
+  .box .icon { font-size: 32px; }
+  .box .title { font-size: 16px; font-weight: bold; }
+  .box .desc { font-size: 11px; line-height: 1.5; color: #8b949e; }
+  .box .url { font-size: 10px; color: #58a6ff; margin-top: 4px; }
+
+  /* GitHub layer */
+  .github {
+    background: linear-gradient(135deg, #161b22, #0d1117);
+    border: 2px solid #30363d;
+  }
+  .github .icon { color: #f0f6fc; }
+  .github .title { color: #f0f6fc; }
+
+  /* Orchestration layer */
+  .dagster {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 2px solid #4361ee;
+  }
+  .dagster .icon { color: #4361ee; }
+  .dagster .title { color: #7b8fff; }
+
+  /* DVC layer */
+  .dvc {
+    background: linear-gradient(135deg, #1a237e, #283593);
+    border: 2px solid #5c6bc0;
+  }
+  .dvc .icon { color: #9fa8da; }
+  .dvc .title { color: #c5cae9; }
+
+  /* lakeFS layer */
+  .lakefs {
+    background: linear-gradient(135deg, #004d40, #00695c);
+    border: 2px solid #26a69a;
+  }
+  .lakefs .icon { color: #80cbc4; }
+  .lakefs .title { color: #b2dfdb; }
+
+  /* MLflow layer */
+  .mlflow {
+    background: linear-gradient(135deg, #33691e, #558b2f);
+    border: 2px solid #689f38;
+  }
+  .mlflow .icon { color: #aed581; }
+  .mlflow .title { color: #dcedc8; }
+
+  /* Storage layer */
+  .storage {
+    background: linear-gradient(135deg, #bf360c, #d84315);
+    border: 2px solid #ff7043;
+  }
+  .storage .icon { color: #ffab91; }
+  .storage .title { color: #ffccbc; }
+
+  /* Pipeline layer */
+  .pipeline {
+    background: linear-gradient(135deg, #311b92, #4527a0);
+    border: 2px solid #7e57c2;
+  }
+  .pipeline .icon { color: #b39ddb; }
+  .pipeline .title { color: #d1c4e9; }
+
+  /* Arrow */
+  .arrow {
+    text-align: center;
+    font-size: 24px;
+    color: #484f58;
+    padding: 0;
+    line-height: 1;
+  }
+  .arrow-down::after {
+    content: "↓";
+    display: block;
+  }
+
+  /* Flow section */
+  .flow-section {
+    max-width: 1100px;
+    margin: 40px auto 0;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 25px;
+  }
+  .flow-section h2 {
+    color: #58a6ff;
+    font-size: 18px;
+    margin-bottom: 15px;
+  }
+  .flow-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .flow-step {
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: #c9d1d9;
+  }
+  .flow-arrow {
+    color: #484f58;
+    font-size: 16px;
+  }
+  .flow-step.highlight {
+    border-color: #26a69a;
+    color: #80cbc4;
+  }
+  .flow-step.dvc-step {
+    border-color: #5c6bc0;
+    color: #c5cae9;
+  }
+  .flow-step.git-step {
+    border-color: #30363d;
+    color: #f0f6fc;
+  }
+  .flow-step.mlflow-step {
+    border-color: #689f38;
+    color: #dcedc8;
+  }
+
+  /* Legend */
+  .legend {
+    max-width: 1100px;
+    margin: 30px auto 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    justify-content: center;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #8b949e;
+  }
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+  }
+
+  .ports-table {
+    max-width: 1100px;
+    margin: 20px auto 0;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .ports-table th, .ports-table td {
+    border: 1px solid #30363d;
+    padding: 8px 16px;
+    text-align: left;
+  }
+  .ports-table th {
+    background: #21262d;
+    color: #58a6ff;
+  }
+  .ports-table td { color: #c9d1d9; }
+  .ports-table tr:nth-child(even) { background: #161b22; }
+</style>
+</head>
+<body>
+
+<h1>🏗️ MLOps Architecture — DVC + lakeFS + Dagster + MLflow</h1>
+<p class="subtitle">Migrated from DagsHub to GitHub + lakeFS | Full Stack Running on Windows + Docker</p>
+
+<div class="diagram">
+
+  <!-- Layer 1: Source Control -->
+  <div class="layer">
+    <div class="layer-label">SOURCE</div>
+    <div class="box github">
+      <div class="icon">🐙</div>
+      <div class="title">GitHub</div>
+      <div class="desc">Source code<br>Git commits & tags<br>params.yaml, dvc.yaml<br>dvc.lock, reports</div>
+      <div class="url">github.com/scai-learning-hub/dvc_lakefs</div>
+    </div>
+  </div>
+
+  <div class="arrow arrow-down"></div>
+
+  <!-- Layer 2: Orchestration -->
+  <div class="layer">
+    <div class="layer-label">ORCHESTRATION</div>
+    <div class="box dagster">
+      <div class="icon">⚙️</div>
+      <div class="title">Dagster</div>
+      <div class="desc">Job execution<br>10-min schedule (Asia/Kolkata)<br>Params change sensor<br>Quality gate (acc ≥ 0.80)<br>Concurrency lock</div>
+      <div class="url">localhost:3000</div>
+    </div>
+  </div>
+
+  <div class="arrow arrow-down"></div>
+
+  <!-- Layer 3: ML Pipeline + Data Versioning -->
+  <div class="layer">
+    <div class="layer-label">PIPELINE</div>
+    <div class="box pipeline">
+      <div class="icon">🔧</div>
+      <div class="title">DVC Pipeline</div>
+      <div class="desc">generate_data.py<br>↓<br>process_data.py<br>↓<br>evaluate.py<br>(RandomForestClassifier)</div>
+    </div>
+    <div class="box dvc">
+      <div class="icon">📦</div>
+      <div class="title">DVC</div>
+      <div class="desc">Data versioning & hashing<br>Pipeline dependencies<br>Reproducibility<br>Remote artifact sync</div>
+    </div>
+  </div>
+
+  <div class="arrow arrow-down"></div>
+
+  <!-- Layer 4: Data Explorer + Experiment Tracking -->
+  <div class="layer">
+    <div class="layer-label">OBSERVABILITY</div>
+    <div class="box lakefs">
+      <div class="icon">🌊</div>
+      <div class="title">lakeFS</div>
+      <div class="desc">Dataset version browser<br>Project repositories<br>Historical snapshots & tags<br>CSV preview + DuckDB queries<br>Version comparison</div>
+      <div class="url">localhost:8000</div>
+    </div>
+    <div class="box mlflow">
+      <div class="icon">📊</div>
+      <div class="title">MLflow</div>
+      <div class="desc">Experiment tracking<br>Parameters & metrics<br>Model artifacts<br>Git SHA + lakeFS ref tags<br>Model registry</div>
+      <div class="url">localhost:5000</div>
+    </div>
+  </div>
+
+  <div class="arrow arrow-down"></div>
+
+  <!-- Layer 5: Physical Storage -->
+  <div class="layer">
+    <div class="layer-label">STORAGE</div>
+    <div class="box storage">
+      <div class="icon">🪣</div>
+      <div class="title">MinIO (S3)</div>
+      <div class="desc">S3-compatible object storage<br>Shared by DVC + lakeFS<br>dvc/ prefix → DVC objects<br>lakefs/ prefix → lakeFS data<br>mlflow/ prefix → MLflow artifacts</div>
+      <div class="url">localhost:9000 (API) · localhost:9001 (UI)</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Pipeline Flow -->
+<div class="flow-section">
+  <h2>🔄 Dagster Pipeline Execution Flow</h2>
+  <div class="flow-steps">
+    <div class="flow-step dvc-step">dvc repro</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">Read metrics</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step highlight">Quality check (acc ≥ 0.80)</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step dvc-step">dvc push (MinIO)</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step git-step">git commit + tag</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step git-step">git push (GitHub)</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step highlight">DVC → lakeFS sync</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step highlight">lakeFS tag</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">Verify files</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step mlflow-step">MLflow log</div>
+  </div>
+</div>
+
+<!-- Data Flow -->
+<div class="flow-section">
+  <h2>📋 Data Flow: DVC ↔ lakeFS (Zero-Copy Import)</h2>
+  <div class="flow-steps">
+    <div class="flow-step dvc-step">DVC tracks data</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step dvc-step">dvc push → MinIO (content-addressed hashes)</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step highlight">dvc-to-lakefs importer</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step highlight">lakeFS shows logical paths (data/raw/dataset.csv)</div>
+    <div class="flow-arrow">→</div>
+    <div class="flow-step">Same physical objects in MinIO — no duplication</div>
+  </div>
+</div>
+
+<!-- Legend -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#5c6bc0"></div> DVC (data versioning)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#26a69a"></div> lakeFS (data browsing)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#689f38"></div> MLflow (experiment tracking)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#4361ee"></div> Dagster (orchestration)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#7e57c2"></div> ML Pipeline (3 stages)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#ff7043"></div> MinIO (physical storage)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#30363d"></div> GitHub (source control)</div>
+</div>
+
+<!-- Ports Table -->
+<table class="ports-table">
+  <tr><th>Service</th><th>Port</th><th>URL</th><th>Purpose</th></tr>
+  <tr><td>lakeFS</td><td>8000</td><td>http://localhost:8000</td><td>Dataset version browser, CSV preview, DuckDB queries</td></tr>
+  <tr><td>MLflow</td><td>5000</td><td>http://localhost:5000</td><td>Experiment runs, metrics, model artifacts</td></tr>
+  <tr><td>Dagster</td><td>3000</td><td>http://localhost:3000</td><td>Pipeline execution, schedules, sensors</td></tr>
+  <tr><td>MinIO API</td><td>9000</td><td>http://localhost:9000</td><td>S3-compatible object storage API</td></tr>
+  <tr><td>MinIO UI</td><td>9001</td><td>http://localhost:9001</td><td>Storage browser (DVC hash objects)</td></tr>
+  <tr><td>GitHub</td><td>—</td><td>github.com/scai-learning-hub/dvc_lakefs</td><td>Source code, commits, tags v1–v7</td></tr>
+</table>
+
+</body>
+</html>
