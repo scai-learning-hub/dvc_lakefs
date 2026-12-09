@@ -5,7 +5,7 @@
 
 services:
   minio:
-    image: minio/minio:RELEASE.2024-10-13T13-34-11Z
+    image: elestio/minio:latest
     container_name: mlops-minio
     ports:
       - "${MINIO_API_PORT:-9000}:9000"

@@ -6,6 +6,7 @@ PyYAML>=6.0
 
 # DVC
 dvc>=3.50
+dvc-s3>=3.2
 dvc-to-lakefs>=0.1.0
 
 # Orchestration

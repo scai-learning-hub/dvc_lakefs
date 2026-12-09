@@ -45,11 +45,16 @@ class TestGitHistory:
         commits = [c for c in result.stdout.strip().splitlines() if c]
         assert len(commits) >= 5
 
-    def test_v5_points_at_head(self):
-        """Tag v5 points at the current HEAD."""
+    def test_latest_tag_points_at_head(self):
+        """The latest version tag (highest v-number) points at HEAD."""
+        result = git(["tag", "--list"])
+        tags = [t.strip() for t in result.stdout.splitlines() if t.strip()]
+        version_tags = [t for t in tags if t.startswith("v") and t[1:].isdigit()]
+        assert version_tags, "No version tags found"
+        latest_tag = max(version_tags, key=lambda t: int(t[1:]))
         head_sha = git(["rev-parse", "HEAD"]).stdout.strip()
-        v5_sha = git(["rev-parse", "v5"]).stdout.strip()
-        assert head_sha == v5_sha
+        latest_sha = git(["rev-parse", latest_tag]).stdout.strip()
+        assert head_sha == latest_sha, f"HEAD ({head_sha[:12]}) != {latest_tag} ({latest_sha[:12]})"
 
 
 class TestDVCConfig:

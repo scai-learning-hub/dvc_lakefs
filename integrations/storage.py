@@ -349,15 +349,18 @@ def ensure_bucket(cfg: Optional[StorageConfig] = None) -> bool:
 def _lakefs_headers() -> Dict[str, str]:
     import requests  # local import keeps import cost low
     _ = requests  # ensure available
-    key = os.environ.get("LAKEFS_ACCESS_KEY_ID", "AKIAIOSFOLKFSSAMPLES")
-    secret = os.environ.get("LAKEFS_SECRET_ACCESS_KEY", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")
+    key = os.environ.get("LAKECTL_CREDENTIALS_ACCESS_KEY_ID",
+                         os.environ.get("LAKEFS_ACCESS_KEY_ID", "AKIAIOSFOLKFSSAMPLES"))
+    secret = os.environ.get("LAKECTL_CREDENTIALS_SECRET_ACCESS_KEY",
+                            os.environ.get("LAKEFS_SECRET_ACCESS_KEY", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"))
     from base64 import b64encode
     token = b64encode(f"{key}:{secret}".encode()).decode()
     return {"Authorization": f"Basic {token}", "Content-Type": "application/json"}
 
 
 def lakefs_endpoint() -> str:
-    return os.environ.get("LAKEFS_ENDPOINT", "http://localhost:8000")
+    return os.environ.get("LAKECTL_SERVER_ENDPOINT_URL",
+                          os.environ.get("LAKEFS_ENDPOINT", "http://localhost:8000"))
 
 
 def check_lakefs() -> Dict[str, Any]:

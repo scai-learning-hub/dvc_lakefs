@@ -179,20 +179,30 @@ def run_dvc_to_lakefs(
     if dry_run:
         cmd.append("--dry-run")
 
+    # The lakefs SDK reads LAKECTL_* env vars — propagate our LAKEFS_* settings
+    env = os.environ.copy()
+    if "LAKEFS_ENDPOINT" in env and "LAKECTL_SERVER_ENDPOINT_URL" not in env:
+        env["LAKECTL_SERVER_ENDPOINT_URL"] = env["LAKEFS_ENDPOINT"]
+    if "LAKEFS_ACCESS_KEY_ID" in env and "LAKECTL_CREDENTIALS_ACCESS_KEY_ID" not in env:
+        env["LAKECTL_CREDENTIALS_ACCESS_KEY_ID"] = env["LAKEFS_ACCESS_KEY_ID"]
+    if "LAKEFS_SECRET_ACCESS_KEY" in env and "LAKECTL_CREDENTIALS_SECRET_ACCESS_KEY" not in env:
+        env["LAKECTL_CREDENTIALS_SECRET_ACCESS_KEY"] = env["LAKEFS_SECRET_ACCESS_KEY"]
+
     result = subprocess.run(
         cmd,
         capture_output=True,
         text=True,
         cwd=repo_path,
         check=False,
+        env=env,
     )
 
     # Try to extract lakeFS commit ID from output
     commit_id = None
-    # The importer may output a commit SHA in JSON or text
-    commit_match = re.search(r'[0-9a-f]{32,40}', result.stdout + result.stderr)
+    # The importer prints: "Imported 3 objects to lakefs://proj-1/main (commit 905d92ab2cde)"
+    commit_match = re.search(r'commit\s+([0-9a-f]{12,64})', result.stdout + result.stderr)
     if commit_match:
-        commit_id = commit_match.group(0)
+        commit_id = commit_match.group(1)
 
     return {
         "returncode": result.returncode,
@@ -380,20 +390,17 @@ def sync_dvc_version(
     # Step 8: Capture lakeFS commit ID
     lakefs_commit = import_result.get("commit_id")
     if not lakefs_commit:
-        # Try to get the latest commit on the main branch
+        # Try to get the latest commit on the main branch via the API
         try:
             import requests
             from .storage import _lakefs_headers
-            commit_resp = requests.get(
-                f"{lakefs_endpoint()}/api/v1/repositories/{lakefs_repo}/branches/main/commits",
+            branch_resp = requests.get(
+                f"{lakefs_endpoint()}/api/v1/repositories/{lakefs_repo}/branches/main",
                 headers=_lakefs_headers(),
-                params={"amount": 1},
                 timeout=10,
             )
-            if commit_resp.status_code == 200:
-                commits = commit_resp.json().get("results", [])
-                if commits:
-                    lakefs_commit = commits[0].get("id")
+            if branch_resp.status_code == 200:
+                lakefs_commit = branch_resp.json().get("commit_id")
         except Exception:
             pass
 
