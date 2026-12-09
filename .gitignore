@@ -8,6 +8,7 @@
 
 # Credentials - never commit
 .env
+.dvc/config.local
 
 # Python
 __pycache__/
@@ -20,3 +21,12 @@ venv/
 
 # Dagster temp files
 tmp*/
+
+# Pipeline lock file
+.dvc/tmp/pipeline.lock
+
+# Migration reports (generated)
+/reports/migration_report.txt
+
+# Local storage (outside repo, but just in case)
+/mlops-storage/

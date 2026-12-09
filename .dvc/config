@@ -1,4 +1,23 @@
 [core]
-    remote = dagshub
+    remote = minio
+
+# --- DagsHub remote (historical reference, preserved for recovery) ---
 ['remote "dagshub"']
     url = https://dagshub.com/dwivediavivek/august_demo_dagster.dvc
+
+# --- MinIO remote (recommended default for Windows labs) ---
+# Credentials are stored in .dvc/config.local (git-ignored).
+['remote "minio"']
+    url = s3://mlops-storage/dvc/proj-1
+    endpointurl = http://localhost:9000
+    region = us-east-1
+
+# --- Local filesystem remote ---
+['remote "local"']
+    url = ../mlops-storage/dvc/proj-1
+
+# --- AWS S3 remote (for cloud assignment) ---
+# Configure credentials via standard AWS provider chain or config.local.
+['remote "s3"']
+    url = s3://mlops-storage/dvc/proj-1
+    region = us-east-1
