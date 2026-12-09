@@ -30,3 +30,5 @@ tmp*/
 
 # Local storage (outside repo, but just in case)
 /mlops-storage/
+
+.tmp_dagster_home*/

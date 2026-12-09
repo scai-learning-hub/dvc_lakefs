@@ -258,18 +258,28 @@ def create_temp_worktree(git_revision: str, tag: str) -> str:
 
 def cleanup_temp_worktree(worktree_dir: str) -> None:
     """Remove a temporary worktree and its branch."""
-    # Extract branch name from worktree
-    result = _git(["worktree", "list", "--porcelain"], check=False)
+    # Extract branch name from the worktree's HEAD
+    result = _git(["branch", "--list", "--format=%(refname:short)"], check=False)
+    # Find the _lakefs_sync_ branch
     branch = None
     for line in (result.stdout or "").splitlines():
-        if line.startswith("worktree ") and worktree_dir in line:
-            # Find the branch line that follows
-            pass
-    # Simpler: parse the branch from the worktree
-    for line in (result.stdout or "").splitlines():
-        if line.startswith("branch "):
-            branch = line.split(" ", 1)[1].replace("refs/heads/", "")
+        line = line.strip()
+        if line.startswith("_lakefs_sync_"):
+            branch = line
             break
+
+    # Also clean up the lakeFS branch created by the importer
+    if branch:
+        try:
+            import requests
+            from .storage import _lakefs_headers, lakefs_endpoint
+            requests.delete(
+                f"{lakefs_endpoint()}/api/v1/repositories/{os.environ.get('LAKEFS_REPOSITORY', 'proj-1')}/branches/{branch}",
+                headers=_lakefs_headers(),
+                timeout=10,
+            )
+        except Exception:
+            pass
 
     _git(["worktree", "remove", "--force", worktree_dir], check=False)
     if branch and branch.startswith("_lakefs_sync_"):
